@@ -49,6 +49,28 @@ class DownloadTests(unittest.TestCase):
                 self.assertCountEqual(archive.namelist(), ['1.mp4', '3.mp4'])
                 self.assertEqual(archive.read('1.mp4'), b'fake video')
 
+    def test_download_starts_before_profile_listing_finishes(self):
+        download_started = threading.Event()
+        def fake_execute(worker, args, callback):
+            if '--flat-playlist' in args:
+                self.assertIn('--lazy-playlist', args)
+                callback('VIDEOLINK:https://www.tiktok.com/@test/video/1')
+                if not download_started.wait(3):
+                    raise RuntimeError('Download did not start while listing was in progress')
+                callback('VIDEOLINK:https://www.tiktok.com/@test/video/2')
+                return 0
+            download_started.set()
+            file_list = Path(args[args.index('--print-to-file') + 2])
+            video_id = file_list.stem.removeprefix('completed_')
+            video = file_list.parent / f'{video_id}.mp4'
+            video.write_bytes(b'video')
+            file_list.write_text(str(video) + '\n', encoding='utf-8')
+            return 0
+        with tempfile.TemporaryDirectory() as output, patch.object(Downloader, '_execute', fake_execute):
+            result = Downloader(lambda _: None).run('https://www.tiktok.com/@test', Path(output))
+            self.assertEqual(result.count, 2)
+            self.assertEqual(result.errors, 0)
+
     def test_audio_only_file_is_excluded(self):
         def fake_execute(worker, args, callback):
             if '--flat-playlist' in args:

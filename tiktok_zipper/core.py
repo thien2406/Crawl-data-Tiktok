@@ -7,9 +7,10 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import uuid
 import zipfile
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -98,19 +99,22 @@ class Downloader:
         self._check_cancel()
         return code
 
-    def _list_videos(self, url: str) -> tuple[list[tuple[str, str]], int]:
+    def _list_videos(self, url: str, on_video: Callable[[str, str], None]) -> tuple[list[tuple[str, str]], int]:
         videos: dict[str, str] = {}
         def capture(line: str):
             if line.startswith('VIDEOLINK:'):
                 link = line[len('VIDEOLINK:'):].strip()
                 match = VIDEO.fullmatch(link)
                 if match:
-                    videos.setdefault(match.group(1), link)
+                    video_id = match.group(1)
+                    if video_id not in videos:
+                        videos[video_id] = link
+                        on_video(video_id, link)
                 else:
                     self.log('Bỏ qua liên kết video không hợp lệ trong danh sách.')
             else:
                 self.log(line)
-        code = self._execute(['--flat-playlist', '--ignore-errors', '--print',
+        code = self._execute(['--flat-playlist', '--lazy-playlist', '--ignore-errors', '--print',
                               'VIDEOLINK:%(url)s', '--', url], capture)
         if not videos:
             raise RuntimeError('Không lấy được danh sách video. Tài khoản có thể riêng tư hoặc TikTok đang giới hạn truy cập. Xem nhật ký.')
@@ -150,33 +154,59 @@ class Downloader:
         try:
             with tempfile.TemporaryDirectory(prefix="tiktok_zip_") as temp:
                 folder = Path(temp)
+                task_start = time.monotonic()
                 self.log(f'Đang tìm danh sách video của @{username}…')
-                videos, errors = self._list_videos(url)
-                self.log(f'Tìm thấy {len(videos)} video. Đang tải tối đa {self.parallel} video cùng lúc…')
-                files = []
+                files: list[Path] = []
+                download_errors = 0
+                finished = 0
+                result_lock = threading.Lock()
+                # Do not build an unbounded queue for profiles with many videos.
+                slots = threading.BoundedSemaphore(self.parallel * 2)
+                self.log(f'Tải tối đa {self.parallel} video cùng lúc ngay khi tìm thấy…')
                 with ThreadPoolExecutor(max_workers=self.parallel) as executor:
-                    futures = {executor.submit(self._download_video, video_id, link, folder): video_id
-                               for video_id, link in videos}
-                    for index, future in enumerate(as_completed(futures), 1):
-                        self._check_cancel()
-                        video_id = futures[future]
+                    def submit_video(video_id: str, link: str) -> None:
+                        while not slots.acquire(timeout=0.1):
+                            self._check_cancel()
                         try:
-                            path = future.result()
-                        except Cancelled:
+                            self._check_cancel()
+                            future = executor.submit(self._download_video, video_id, link, folder)
+                        except BaseException:
+                            slots.release()
                             raise
-                        except Exception as exc:
-                            path = None
-                            self.log(f'[{video_id}] Lỗi: {exc}')
-                        if path:
-                            files.append(path)
-                            self.log(f'Đã tải {index}/{len(videos)}: {video_id}')
-                        else:
-                            errors += 1
-                            self.log(f'Không tải được {index}/{len(videos)}: {video_id}')
+
+                        def record_result(done):
+                            nonlocal download_errors, finished
+                            try:
+                                try:
+                                    path = done.result()
+                                except Cancelled:
+                                    return
+                                except Exception as exc:
+                                    path = None
+                                    self.log(f'[{video_id}] Lỗi: {exc}')
+                                with result_lock:
+                                    finished += 1
+                                    if path:
+                                        files.append(path)
+                                        self.log(f'Đã xử lý {finished} video; tải thành công: {video_id}')
+                                    else:
+                                        download_errors += 1
+                                        self.log(f'Đã xử lý {finished} video; không tải được: {video_id}')
+                            finally:
+                                slots.release()
+
+                        future.add_done_callback(record_result)
+
+                    videos, list_errors = self._list_videos(url, submit_video)
+                    elapsed = time.monotonic() - task_start
+                    self.log(f'Đã tìm thấy {len(videos)} video sau {elapsed:.1f} giây; đang chờ các lượt tải còn lại…')
                 self._check_cancel()
+                errors = list_errors + download_errors
                 if not files:
                     raise RuntimeError('Không tải được video nào. TikTok có thể đang giới hạn truy cập; hãy xem nhật ký.')
-                self.log(f'Đang đóng gói {len(files)} video vào ZIP…')
+                elapsed = time.monotonic() - task_start
+                self.log(f'Tải và tìm danh sách mất {elapsed:.1f} giây. Đang đóng gói {len(files)} video vào ZIP…')
+                zip_start = time.monotonic()
                 with tempfile.NamedTemporaryFile(prefix='.tiktok_zip_', suffix='.tmp', dir=output_dir, delete=False) as tmp:
                     zip_temp = Path(tmp.name)
                 with zipfile.ZipFile(zip_temp, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive_file:
@@ -190,6 +220,7 @@ class Downloader:
                 self._check_cancel()
                 os.replace(zip_temp, archive)
                 zip_temp = None
+                self.log(f'Đóng gói mất {time.monotonic() - zip_start:.1f} giây; tổng cộng {time.monotonic() - task_start:.1f} giây.')
                 return DownloadResult(archive, len(files), errors)
         finally:
             if zip_temp is not None:

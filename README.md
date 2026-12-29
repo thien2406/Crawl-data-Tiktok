@@ -62,3 +62,11 @@ Chỉ tải nội dung bạn có quyền tải và sử dụng. Tài khoản ri�
 ```bash
 .venv/bin/python -m unittest discover -s tests -v
 ```
+
+## Triển khai trên Vercel
+
+Ứng dụng hiện dùng tiến trình nền, bộ nhớ và tệp tạm của một tiến trình để giữ trạng thái và ZIP. Vercel Functions có thể ngừng tiến trình hoặc xử lý yêu cầu bằng một instance khác, do đó không bảo đảm tác vụ hoàn tất hoặc ZIP còn truy cập được. Các tối ưu tải song song không giải quyết giới hạn này.
+
+Để chạy tin cậy trên Internet, cần chuyển tác vụ tải và đóng ZIP sang một worker hoạt động bền vững, lưu trạng thái trong kho dữ liệu dùng chung và lưu ZIP trong object storage. Cần bổ sung xác thực và phân quyền theo người dùng: `APP_TOKEN` được nhúng vào trang chỉ phục vụ bảo vệ yêu cầu, không phải mật khẩu đăng nhập. Nếu mở công khai mã hiện tại, khách truy cập có thể xem trạng thái hoặc ZIP của tác vụ chung.
+
+Trong lúc chưa có worker và kho lưu trữ phù hợp, hãy chạy ứng dụng local theo hướng dẫn trên.
