@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="app-token" content="__APP_TOKEN__">
+  <title>VideoBox — Tải video TikTok</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="VideoBox, về đầu trang"><span class="brand-icon">▶</span><span>video<span class="brand-accent">box</span><small> TIKTOK DOWNLOADER</small></span></a>
+      <span class="local-badge"><span></span> Chạy trên máy của bạn</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow"><span>✦</span> ĐƠN GIẢN HƠN, NHANH CHÓNG HƠN</div>
+        <h1>Lưu trọn bộ video<br><span>TikTok yêu thích.</span></h1>
+        <p>Chỉ cần liên kết trang cá nhân. Chúng tôi sẽ giúp bạn gom các video có thể truy cập vào một file ZIP gọn gàng.</p>
+      </section>
+
+      <section class="download-card" aria-labelledby="form-title">
+        <div class="card-heading"><div class="heading-icon">↘</div><div><h2 id="form-title">Bắt đầu tải video</h2><p>Dán liên kết trang cá nhân TikTok bên dưới</p></div></div>
+        <form id="download-form">
+          <label for="url">Liên kết trang cá nhân <span>*</span></label>
+          <div class="input-wrap"><span class="link-icon" aria-hidden="true">↗</span><input id="url" name="url" type="url" placeholder="https://www.tiktok.com/@username" autocomplete="url" required><button type="button" id="paste" class="paste">Dán</button></div>
+          <p class="hint">Ví dụ: https://www.tiktok.com/@username</p>
+          <div class="speed-row"><div><label for="parallel">Số video tải cùng lúc</label><p>Tăng tốc với nhiều video; giảm xuống nếu TikTok giới hạn.</p></div><select id="parallel" aria-label="Số video tải cùng lúc"><option value="1">1 video</option><option value="2">2 video</option><option value="3" selected>3 video</option><option value="4">4 video</option></select></div>
+          <div id="form-error" class="form-error" role="alert" hidden></div>
+          <button class="primary" id="start" type="submit"><span>✦</span> Tải video &amp; tạo ZIP <span class="arrow">→</span></button>
+        </form>
+        <div class="quality-note"><span>✦</span><div><strong>Ưu tiên chất lượng cao</strong><br>Chọn bản có độ phân giải cao nhất có thể; tùy theo video TikTok cung cấp.</div></div>
+        <div class="card-footer"><span>♧</span> Dành cho các video bạn có quyền tải và sử dụng.</div>
+      </section>
+
+      <section id="job" class="job-card" aria-live="polite" hidden>
+        <div class="job-top"><div><div class="job-label">TÁC VỤ CỦA BẠN</div><h2 id="job-title">Đang chuẩn bị…</h2><p id="job-description"></p></div><div class="status-icon" id="status-icon">↻</div></div>
+        <div id="progress" class="progress"><div></div></div>
+        <div class="job-actions"><button type="button" id="cancel" class="secondary">Dừng tải</button><a id="download" class="primary download" href="/api/download" download hidden>↓ &nbsp; Tải file ZIP về máy</a></div>
+        <details><summary>Xem nhật ký hoạt động</summary><pre id="logs"></pre></details>
+      </section>
+
+      <section class="steps" aria-label="Cách hoạt động">
+        <div class="steps-header"><span>CÁCH HOẠT ĐỘNG</span><h2>Chỉ với 3 bước đơn giản</h2><p>Mọi thứ bạn cần, trong một nơi.</p></div>
+        <div class="step-grid">
+          <article><div class="step-icon pink">⌁</div><span>01</span><h3>Sao chép liên kết</h3><p>Vào trang cá nhân TikTok và sao chép đường dẫn.</p></article>
+          <article><div class="step-icon purple">↘</div><span>02</span><h3>Dán &amp; bắt đầu</h3><p>Dán liên kết vào ô phía trên và bắt đầu tải.</p></article>
+          <article><div class="step-icon blue">▣</div><span>03</span><h3>Nhận file ZIP</h3><p>Tải một file ZIP chứa các video đã hoàn tất.</p></article>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
