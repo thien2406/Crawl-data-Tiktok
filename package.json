@@ -1,0 +1,26 @@
+{
+  "name": "crawl-data-tiktok",
+  "version": "1.0.0",
+  "description": "TikTok video downloader web application",
+  "main": "app.py",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thien2406/Crawl-data-Tiktok.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/thien2406/Crawl-data-Tiktok/issues"
+  },
+  "homepage": "https://github.com/thien2406/Crawl-data-Tiktok#readme",
+  "dependencies": {
+    "@vercel/speed-insights": "^2.1.1"
+  }
+}
